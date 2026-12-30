@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="si"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online Class</title>
+<link href="https://fonts.googleapis.com/css2?family=Yaldevi:wght@600;700&family=Noto+Sans+Sinhala:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--board:#12372f;--chalk:#f2c14e;--bg:#f4f7f5;--card:#fff;--ink:#17211e;--line:#d5dfda}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 'Noto Sans Sinhala',sans-serif}
+h1,h2,h3{font-family:Yaldevi,'Noto Sans Sinhala',sans-serif;line-height:1.3;margin:.3em 0}
+header,footer{background:var(--board);color:#fff;padding:14px 5vw;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header b{margin-right:auto;font:700 1.3rem Yaldevi,sans-serif}
+main{max-width:1050px;margin:auto;padding:20px}
+.hero{background:var(--board);color:#fff;border:10px solid #8a6a45;border-radius:6px;padding:32px;display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.hero h1{font-size:clamp(2rem,6vw,3.4rem);color:var(--chalk)}
+.hero img{width:150px;height:150px;border-radius:50%;object-fit:cover}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
+button{font:600 .95rem 'Noto Sans Sinhala',sans-serif;background:var(--chalk);color:#23200f;border:0;border-radius:6px;padding:9px 16px;cursor:pointer;margin:3px}
+button.alt{background:#e3ebe7}
+input,textarea,select{font:inherit;width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px}
+input[type=checkbox]{width:auto;margin-right:6px}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:6px}
+.ok{color:#14764a;font-weight:600}.no{color:#b3372f;font-weight:600}
+</style></head><body>
+<header><b id="brand">Online Class</b><span id="nav"></span></header>
+<main id="app">Loading…</main>
+<script>
+// ▼ Supabase > Project Settings > API වෙතින් මේ දෙක දාන්න
+const URL_='https://synyctjptcjzpzuppvbd.supabase.co', KEY='sb_publishable_79zb_Achld3FogfRLBCLYg_tzbMjdOH';
+const app=document.getElementById('app'),$=id=>document.getElementById(id);
+let db,me=null,site={},lang='si',view='home',tab='students',edit=null,month=new Date().toLocaleDateString('en-CA').slice(0,7);
+const t=(s,e)=>lang=='si'?s:e;
+const h=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mail=u=>u.trim().toLowerCase()+'@students.myclass.lk';
+const get=async(tb,order)=>{let q=db.from(tb).select('*');if(order)q=q.order(order);const r=await q;if(r.error)throw r.error;return r.data};
+const run=async p=>{const r=await p;if(r.error){alert(r.error.message);throw r.error}return r.data};
+const yt=u=>(u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/)||[])[1];
+
+function nav(){
+ const b=(f,l)=>`<button class="alt" onclick="${f}">${l}</button>`;
+ $('nav').innerHTML=b("go('home')",t('මුල් පිටුව','Home'))+(me?b("go('dash')",'Dashboard')+b('logout()',t('ඉවත් වන්න','Logout')):b("go('login')",'Student Login'))+b("lang=lang=='si'?'en':'si';render()",lang=='si'?'English':'සිංහල');
+}
+async function go(v){view=v;edit=null;await render()}
+async function render(){
+ nav();
+ try{
+  site=(await get('settings'))[0]||{};$('brand').textContent=site.teacher;
+  if(view=='login')login();else if(view=='dash'&&me)await(me.role=='admin'?admin():student());else await home();
+ }catch(e){app.textContent='Error: '+e.message}
+}
+const notices=a=>a.slice().reverse().map(n=>`<div class="card"><h3>${h(n.title)}</h3>${h(n.body)}<br><small>${h(n.created_at.slice(0,10))}</small></div>`).join('')||`<p>${t('නිවේදන නැත','No announcements')}</p>`;
+const classCards=c=>`<div class="grid">${c.map(x=>`<div class="card"><h3>${h(x.name)}</h3>${h(x.details)}</div>`).join('')||t('තවම පන්ති නැත','No classes yet')}</div>`;
+
+async function home(){
+ const c=await get('classes','name'),a=(await get('announcements','id')).filter(n=>!n.class_id);
+ app.innerHTML=`<section class="hero">${/^https:/.test(site.photo)?`<img src="${h(site.photo)}" alt="Teacher">`:''}<div><h1>${h(site.teacher)}</h1><p>${h(site.about)}</p><button onclick="go('${me?'dash':'login'}')">Student Login</button></div></section>
+ <h2>${t('විෂයයන් සහ පන්ති','Subjects and classes')}</h2>${classCards(c)}<h2>${t('නිවේදන','Announcements')}</h2>${notices(a)}<h2>${t('සම්බන්ධ වන්න','Contact')}</h2><div class="card">${h(site.contact)}</div>`;
+}
+function login(){
+ app.innerHTML=`<form class="card" style="max-width:380px;margin:30px auto" onsubmit="signIn(event)"><h2>${t('ඇතුළු වන්න','Sign in')}</h2><input id="u" placeholder="Username" required><input id="p" type="password" placeholder="Password" required><button>Login</button><p>${t('Password අමතකද? ගුරුවරයා අමතා අලුත් එකක් ලබාගන්න.','Forgot your password? Ask your teacher to reset it.')}</p></form>`;
+}
+async function loadMe(){
+ const {data}=await db.auth.getUser();me=null;
+ if(data.user){me=(await db.from('profiles').select('*').eq('id',data.user.id).maybeSingle()).data;if(!me||!me.active){me=null;await db.auth.signOut()}}
+}
+async function signIn(e){
+ e.preventDefault();
+ await run(db.auth.signInWithPassword({email:mail($('u').value),password:$('p').value}));
+ await loadMe();if(!me)return alert(t('Account එක අක්‍රියයි','Account is inactive'));go('dash');
+}
+async function logout(){await db.auth.signOut();me=null;go('home')}
+
+async function student(){
+ const [en,cl,ls,pay,an]=await Promise.all([get('enrollments'),get('classes','name'),get('lessons','no'),get('payments'),get('announcements','id')]);
+ const mine=cl.filter(c=>en.some(x=>x.class_id==c.id)),paid=pay.some(p=>p.month==month);
+ app.innerHTML=`<h1>${t('ආයුබෝවන්','Welcome')}, ${h(me.full_name)}</h1>
+ <div class="card">${month} ${t('මාසික ගෙවීම','monthly payment')}: <span class="${paid?'ok':'no'}">${paid?t('ගෙවා ඇත','Paid'):t('ගෙවා නැත','Not paid')}</span><br>Username: ${h(me.username)} | ${h(me.phone)}<br><button class="alt" onclick="changePw()">${t('Password වෙනස් කරන්න','Change password')}</button></div>
+ <h2>${t('නිවේදන','Announcements')}</h2>${notices(an)}<h2>${t('මගේ පන්ති සහ පාඩම්','My classes and lessons')}</h2>`
+ +mine.map(c=>`<h3>${h(c.name)}</h3><div class="grid">${ls.filter(l=>l.class_id==c.id).map(l=>`<div class="card">${yt(l.url)?`<iframe src="https://www.youtube-nocookie.com/embed/${yt(l.url)}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`:''}<h3>${l.no}. ${h(l.title)}</h3><small>${l.date}</small><p>${h(l.description)}</p></div>`).join('')||t('පාඩම් නැත. එම මාසයේ ගෙවීම තහවුරු වූ පසු videos පෙනේ.','No lessons. Videos appear once that month is paid.')}</div>`).join('');
+}
+async function changePw(){
+ const pw=prompt(t('අලුත් password (අකුරු 8+)','New password (8+ characters)'));
+ if(pw&&pw.length>=8){await run(db.auth.updateUser({password:pw}));alert('OK')}
+}
+
+// ---------- Admin ----------
+let rows=[],classes=[],enr=[],pays=[];
+const forms={
+ lessons:[['class_id','Class','class'],['no','Lesson number','number'],['date','Date','date'],['title','Video title'],['description','Description','area'],['url','YouTube unlisted link','url']],
+ classes:[['name','Class / Subject'],['details','Details','area']],
+ announcements:[['class_id','Class (හිස් = සියල්ලන්ටම)','class?'],['title','Title'],['body','Message','area']],
+ settings:[['teacher','Teacher name'],['photo','Photo link (https://…)','opt'],['about','About the class','area'],['contact','Contact','area']],
+ students:[['full_name','Full name'],['username','Username (a-z, 0-9)'],['phone','Phone','opt']]
+};
+function field([k,l,type]){
+ const v=h(edit?.[k]);
+ if(type=='area')return `<label>${l}<textarea id="f_${k}">${v}</textarea></label>`;
+ if(type?.startsWith('class'))return `<label>${l}<select id="f_${k}">${type=='class?'?'<option value="">—</option>':''}${classes.map(c=>`<option value="${c.id}" ${edit?.[k]==c.id?'selected':''}>${h(c.name)}</option>`).join('')}</select></label>`;
+ return `<label>${l}<input id="f_${k}" type="${type&&type!='opt'?type:'text'}" value="${v}" ${type=='opt'?'':'required'} ${k=='username'&&edit?'disabled':''}></label>`;
+}
+async function admin(){
+ [classes,enr,pays]=await Promise.all([get('classes','name'),get('enrollments'),get('payments')]);
+ rows=tab=='students'?(await get('profiles','full_name')).filter(p=>p.role=='student'):tab=='settings'?[]:await get(tab,tab=='lessons'?'date':'id');
+ if(tab=='settings')edit=site;
+ let extra='';
+ if(tab=='students')extra=(edit?'':`<input id="pw" placeholder="Password (8+)" minlength="8" required>`)+`<p>${classes.map(c=>`<label><input type="checkbox" name="c" value="${c.id}" ${edit&&enr.some(x=>x.student_id==edit.id&&x.class_id==c.id)?'checked':''}>${h(c.name)}</label> `).join('')}</p>`;
+ const paid=s=>pays.some(p=>p.student_id==s.id&&p.month==month);
+ app.innerHTML=`<h1>Admin Panel</h1>${[['students','Students & Payments'],['lessons','Videos'],['classes','Classes'],['announcements','Announcements'],['settings','Home page']].map(([k,l])=>`<button class="${k==tab?'':'alt'}" onclick="tab='${k}';go('dash')">${l}</button>`).join('')}
+ <form class="card" onsubmit="save(event)"><h3>${edit&&tab!='settings'?'Edit':tab=='settings'?'Home page':'Add new'}</h3>${forms[tab].map(field).join('')}${extra}<button>Save</button>${edit&&tab!='settings'?`<button type="button" class="alt" onclick="go('dash')">Cancel</button>`:''}</form>
+ ${tab=='students'?`<label>Payment month<input type="month" value="${month}" onchange="month=this.value;render()"></label><p>${rows.filter(paid).length} / ${rows.length} paid</p><input placeholder="Search…" oninput="for(const d of document.querySelectorAll('.row'))d.hidden=!d.textContent.toLowerCase().includes(this.value.toLowerCase())">`:''}
+ ${rows.map((r,i)=>`<div class="card row"><b>${h(r.full_name||r.title||r.name)}</b> ${tab=='students'?`(${h(r.username)}) <span class="${paid(r)?'ok':'no'}">${paid(r)?'Paid':'Unpaid'}</span>${r.active?'':' | Deactivated'}<br><button onclick="togglePay(${i})">${paid(r)?'Mark unpaid':'Mark paid'}</button><button class="alt" onclick="toggleActive(${i})">${r.active?'Deactivate':'Activate'}</button><button class="alt" onclick="resetPw(${i})">Reset password</button>`:tab=='lessons'?`— ${h(classes.find(c=>c.id==r.class_id)?.name)} | #${r.no} | ${r.date}<br>`:'<br>'}<button class="alt" onclick="edit=rows[${i}];render().then(()=>scrollTo(0,0))">Edit</button>${tab=='students'?'':`<button class="alt" onclick="del(${i})">Delete</button>`}</div>`).join('')}`;
+}
+async function save(e){
+ e.preventDefault();const btn=e.submitter;btn.disabled=true;
+ try{
+  const o={};for(const[k]of forms[tab]){const v=$('f_'+k).value.trim();o[k]=k=='class_id'&&!v?null:v}
+  if(tab=='lessons'&&!yt(o.url))return alert('YouTube link එක වැරදියි');
+  if(tab=='students'){
+   const ids=[...document.querySelectorAll('[name=c]:checked')].map(x=>+x.value);let id=edit?.id;
+   if(!id){
+    o.username=o.username.toLowerCase();if(!/^[a-z0-9._-]{3,30}$/.test(o.username))return alert('Username: a-z, 0-9 (3–30)');
+    const tmp=supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'tmp'}});
+    id=(await run(tmp.auth.signUp({email:mail(o.username),password:$('pw').value}))).user.id;
+    await run(db.from('profiles').insert({...o,id}));
+   }else{delete o.username;await run(db.from('profiles').update(o).eq('id',id))}
+   await run(db.from('enrollments').delete().eq('student_id',id));
+   if(ids.length)await run(db.from('enrollments').insert(ids.map(class_id=>({student_id:id,class_id}))));
+  }else await run(edit?db.from(tab).update(o).eq('id',edit.id):db.from(tab).insert(o));
+  alert('Saved ✓');await go('dash');
+ }finally{btn.disabled=false}
+}
+async function del(i){if(confirm('Delete?')){await run(db.from(tab).delete().eq('id',rows[i].id));go('dash')}}
+async function togglePay(i){
+ const k={student_id:rows[i].id,month};
+ await run(pays.some(p=>p.student_id==k.student_id&&p.month==month)?db.from('payments').delete().match(k):db.from('payments').insert(k));render();
+}
+async function toggleActive(i){await run(db.from('profiles').update({active:!rows[i].active}).eq('id',rows[i].id));render()}
+async function resetPw(i){
+ const pw=prompt('New password (8+) — '+rows[i].username);
+ if(pw&&pw.length>=8){await run(db.rpc('admin_set_password',{uid:rows[i].id,pw}));alert('Password reset ✓')}
+}
+
+if(URL_.startsWith('http')){db=supabase.createClient(URL_,KEY);loadMe().then(render)}
+else app.innerHTML='<div class="card"><h2>Setup අවශ්‍යයි</h2>index.html file එකේ Supabase URL සහ anon key ඇතුළත් කරන්න.</div>';
+</script></body></html>
