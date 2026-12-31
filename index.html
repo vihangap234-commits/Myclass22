@@ -43,9 +43,32 @@ input:not([type=checkbox]){padding:13px;border-radius:10px}
 .side button{flex:1;background:none;margin:0;padding:6px 2px;font-size:.72rem}.side button span{display:block;font-size:1.3rem}
 section{scroll-margin-top:12px}.sec h2{font-size:1.3rem}
 @media(min-width:800px){body{padding-bottom:0}.dash{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:start}.side{position:sticky;top:12px;flex-direction:column;border-radius:16px;padding:10px}.side button{text-align:left;font-size:.95rem;padding:11px}.side button span{display:inline;margin-right:8px}.lg{display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:center}}
+@media(max-width:799px){body{padding-bottom:70px}.side{position:sticky;top:4px;bottom:auto;border-radius:14px;margin-bottom:12px}section{scroll-margin-top:84px}}
+
+body{background:#eef4f0;padding-bottom:150px}header{position:relative;padding:12px 16px}
+header b small{letter-spacing:.3px}#nav button{padding:7px 12px;border-radius:30px}
+.auth{max-width:460px;margin:0 auto;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px #05472a22}
+.cover{min-height:270px;display:flex;flex-direction:column;justify-content:flex-end;padding:22px;color:#fff;background:linear-gradient(#0000 30%,#03261aee),var(--a) 80% center/cover}
+.cover.photo{min-height:420px;background-position:top center}.cover h1{margin:0;color:#9be46a}
+.auth form{padding:22px}.auth h2{text-align:center}.auth label{font-weight:600}
+#wa{position:fixed;left:14px;bottom:78px;z-index:6;background:#25d366;color:#fff;font-weight:700;text-decoration:none;padding:10px 18px;border-radius:30px;box-shadow:0 4px 14px #0004}
+.picker{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 12px}
+.picker button{flex:0 0 150px;background:#fff;color:var(--board);padding:8px;margin:0;border:2px solid var(--line);border-radius:16px}
+.picker button i{display:grid;place-items:center;height:80px;border-radius:10px;font:2.6rem sans-serif;color:#fff;background:linear-gradient(135deg,#03261a,#2fae2f);margin-bottom:6px}
+.picker button.on{border-color:#2fae2f;box-shadow:0 6px 16px #2fae2f44}
+@media(max-width:799px){body{padding-bottom:150px}.side{position:fixed;top:auto;bottom:10px;left:10px;right:10px;border-radius:40px;margin:0;padding:6px 10px;background:linear-gradient(100deg,#03261a,#13833a);box-shadow:0 8px 24px #0005}section{scroll-margin-top:12px}}
+
+header{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:8px 10px;border-bottom:3px solid #13833a}
+header b{display:flex;align-items:center;gap:8px;margin-right:auto;font-size:1rem;white-space:nowrap}header b small{font-size:.6rem}
+#logo{flex:0 0 38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--board);color:#fff;font-size:1.4rem}
+#nav{display:flex;gap:2px}
+#nav button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;color:var(--board);margin:0;padding:4px 6px;border-radius:8px;font:600 .62rem/1.2 sans-serif}
+#nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:370px){header b small{display:none}header b{font-size:.85rem}}
 </style></head><body>
 <header><b id="brand">Online Class</b><span id="nav"></span></header>
 <main id="app">Loading…</main>
+<a id="wa" hidden target="_blank" rel="noopener">💬 Need Help?</a>
 <footer>© 2026 Science Class. All Rights Reserved.</footer>
 <script>
 // ▼ Supabase > Project Settings > API වෙතින් මේ දෙක දාන්න
@@ -60,14 +83,16 @@ const run=async p=>{const r=await p;if(r.error){alert(r.error.message);throw r.e
 const yt=u=>(u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/)||[])[1];
 
 function nav(){
- const b=(f,l)=>`<button class="alt" onclick="${f}">${l}</button>`;
- $('nav').innerHTML=b("go('home')",t('මුල් පිටුව','Home'))+(me?b("go('dash')",'Dashboard')+b('logout()',t('ඉවත් වන්න','Logout')):b("go('login')",'Student Login'))+b("lang=lang=='si'?'en':'si';render()",lang=='si'?'English':'සිංහල');
+ const P={home:'M3 11l9-8 9 8M5 10v10h14V10',login:'M14 4h6v16h-6M3 12h12m-4-4 4 4-4 4',dash:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',out:'M10 4H4v16h6M9 12h12m-4-4 4 4-4 4',lang:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c5 5 5 13 0 18c-5-5-5-13 0-18'};
+ const b=(f,i,l)=>`<button onclick="${f}"><svg viewBox="0 0 24 24"><path d="${P[i]}"/></svg>${l}</button>`;
+ $('nav').innerHTML=b("go('home')",'home','Home')+(me?b("go('dash')",'dash','Dashboard')+b('logout()','out','Logout'):b("go('login')",'login','Login'))+b("lang=lang=='si'?'en':'si';render()",'lang',lang=='si'?'EN':'SI');
 }
 async function go(v){view=v;edit=null;await render()}
 async function render(){
  nav();
  try{
-  site=(await get('settings'))[0]||{};$('brand').innerHTML='⚛ Science Class<small>Learn • Practice • Excel</small>';
+  site=(await get('settings'))[0]||{};
+  const n=((site.contact||'').replace(/[\s-]/g,'').match(/(?:\+?94|0)(7\d{8})/)||[])[1];$('wa').hidden=!n||(me&&me.role=='admin');if(n)$('wa').href='https://wa.me/94'+n;$('brand').innerHTML='<span id="logo">⚛</span><span>Science Class<small>Learn • Practice • Excel</small></span>';
   if(view=='login')login();else if(view=='dash'&&me)await(me.role=='admin'?admin():student());else await home();
  }catch(e){app.textContent='Error: '+e.message}
 }
@@ -80,7 +105,8 @@ async function home(){
  <h2>${t('විෂයයන් සහ පන්ති','Subjects and classes')}</h2>${classCards(c)}<h2>${t('නිවේදන','Announcements')}</h2>${notices(a)}<h2>${t('සම්බන්ධ වන්න','Contact')}</h2><div class="card">${h(site.contact)}</div>`;
 }
 function login(){
- app.innerHTML=`<div class="lg"><div><h1>${t('ඉගෙනීම තුළින්','Through learning,')}<span>${t('අනාගතය දිනවමු...','let’s win the future...')}</span></h1><p style="color:#fff">Science Class<br>Online Learning Platform</p></div><form class="card login" onsubmit="signIn(event)"><h2>🎓 Student Login</h2><p>Access your classes and lessons</p><input id="u" placeholder="👤 Username" autocapitalize="none" required><input id="p" type="password" placeholder="🔒 Password" required><label><input type="checkbox" onchange="$('p').type=this.checked?'text':'password'">${t('Password පෙන්වන්න','Show password')}</label><br><button style="width:100%">➜ Login</button><p><a href="#" onclick="alert(t('ගුරුවරයා අමතන්න','Please contact your teacher')+': '+site.contact);return false">🔒 Forgot Password?</a></p></form></div><div class="feat"><div class="card">▶️<br><b>Video Lessons</b><br>Learn Anytime</div><div class="card">👥<br><b>Expert Teaching</b><br>With Confidence</div><div class="card">📊<br><b>Track Progress</b><br>Reach Your Goals</div></div>`;
+ const pic=/^https:/.test(site.photo)&&!/["'()\\\s]/.test(site.photo)?site.photo:'';
+ app.innerHTML=`<div class="auth"><div class="cover ${pic?'photo':''}" ${pic?`style="background-image:linear-gradient(#0000 55%,#03261aee),url(${h(pic)})"`:''}><h1>${h(site.teacher)}</h1>${t('ඉගෙනීම තුළින් අනාගතය දිනවමු','Learn today, lead tomorrow')}</div><form onsubmit="signIn(event)"><a href="#" onclick="go('home');return false">← Back to Home</a><h2>LOG IN</h2><label>${t('Username හෝ දුරකථන අංකය','Username or phone number')}</label><input id="u" autocapitalize="none" placeholder="07XXXXXXXX" required><label>Password</label><input id="p" type="password" required><label><input type="checkbox" onchange="$('p').type=this.checked?'text':'password'">${t('Password පෙන්වන්න','Show password')}</label><button style="width:100%;margin:14px 0">➜ Log In</button><a href="#" onclick="alert(t('ගුරුවරයා අමතන්න','Please contact your teacher')+': '+site.contact);return false">${t('Password එක අමතකද?','Forgot password?')}</a></form></div>`;
 }
 async function loadMe(){
  const {data}=await db.auth.getUser();me=null;
@@ -88,22 +114,23 @@ async function loadMe(){
 }
 async function signIn(e){
  e.preventDefault();
- await run(db.auth.signInWithPassword({email:mail($('u').value),password:$('p').value}));
+ await run(db.auth.signInWithPassword({email:mail($('u').value.replace(/[\s-]/g,'').replace(/^\+94/,'0')),password:$('p').value}));
  await loadMe();if(!me)return alert(t('Account එක අක්‍රියයි','Account is inactive'));go('dash');
 }
 async function logout(){await db.auth.signOut();me=null;go('home')}
 
 const jump=id=>$(id).scrollIntoView({behavior:'smooth'});
+function pickClass(id){const on=!document.querySelector(`[data-p="${id}"]`).classList.contains('on');document.querySelectorAll('[data-p]').forEach(e=>e.classList.toggle('on',on&&e.dataset.p==id));document.querySelectorAll('[data-c]').forEach(e=>e.hidden=on&&e.dataset.c!=id)}
 function watch(b,id){b.closest('.card').insertAdjacentHTML('beforeend',`<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`);b.remove()}
 async function student(){
  const [en,cl,ls,pay,an]=await Promise.all([get('enrollments'),get('classes','name'),get('lessons','no'),get('payments'),get('announcements','id')]);
  const mine=cl.filter(c=>en.some(x=>x.class_id==c.id)),paid=pay.some(p=>p.month==month);
  const vis=ls.filter(l=>mine.some(c=>c.id==l.class_id)).sort((a,b)=>b.date.localeCompare(a.date)||b.no-a.no);
- const lesson=l=>`<div class="card"><div class="row">${yt(l.url)?`<img class="thumb" src="https://i.ytimg.com/vi/${yt(l.url)}/mqdefault.jpg" alt="">`:''}<div class="grow"><b>Lesson ${l.no} : ${h(l.title)}</b><br><small>📅 ${l.date} · ${h(mine.find(c=>c.id==l.class_id).name)}</small><br><small>${h(l.description)}</small></div>${yt(l.url)?`<button onclick="watch(this,'${yt(l.url)}')">▶ Watch</button>`:''}</div></div>`;
+ const lesson=l=>`<div class="card" data-c="${l.class_id}"><div class="row">${yt(l.url)?`<img class="thumb" src="https://i.ytimg.com/vi/${yt(l.url)}/mqdefault.jpg" alt="">`:''}<div class="grow"><b>Lesson ${l.no} : ${h(l.title)}</b><br><small>📅 ${l.date} · ${h(mine.find(c=>c.id==l.class_id).name)}</small><br><small>${h(l.description)}</small></div>${yt(l.url)?`<button onclick="watch(this,'${yt(l.url)}')">▶ Watch</button>`:''}</div></div>`;
  const sec=(id,title,body)=>`<section class="sec" id="${id}"><h2>${title}</h2>${body}</section>`;
  app.innerHTML=`<div class="dash"><nav class="side">${[['top','🏠','Home'],['cls','🎓','Classes'],['vid','▶️','Lessons'],['ann','📢','Notices'],['pay','💳','Payment'],['pro','👤','Profile']].map(([i,c,l])=>`<button onclick="jump('${i}')"><span>${c}</span>${l}</button>`).join('')}</nav><div>
  <section class="banner" id="top">Welcome back,<h1>${h(me.full_name)}!</h1><i>Keep learning. You’re doing great!</i></section>
- ${sec('cls','🎓 My Classes',mine.map(c=>`<div class="card row"><div class="ico">⚛</div><div class="grow"><b>${h(c.name)}</b><br>${h(c.details)}</div><span class="badge">● Active</span></div>`).join('')||`<div class="card">${t('තවම පන්තියකට ඇතුළත් කර නැත','You are not in a class yet')}</div>`)}
+ ${sec('cls','🎓 Select Your Class',mine.length?`<div class="picker">${mine.map(c=>`<button data-p="${c.id}" onclick="pickClass(${c.id})"><i>⚛</i>${h(c.name)}<br><small>${h(c.details)}</small></button>`).join('')}</div>`:`<div class="card">${t('තවම පන්තියකට ඇතුළත් කර නැත','You are not in a class yet')}</div>`)}
  ${sec('vid','▶️ Available Lessons',vis.map(lesson).join('')||`<div class="card">${t('එම මාසයේ ගෙවීම තහවුරු වූ පසු videos පෙනේ.','Videos appear once that month is paid.')}</div>`)}
  <div class="two">${sec('ann',`📢 Class Announcements (${an.length})`,notices(an))}
  ${sec('pay','💳 Payment Status',`<div class="card"><h2 class="${paid?'ok':'no'}">${paid?'✔ Paid':'! Unpaid'}</h2>${month}<hr>${pay.map(p=>p.month).sort().reverse().map(m=>`${m} ✔`).join('<br>')}</div>`)}</div>
