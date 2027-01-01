@@ -51,6 +51,8 @@ async function render(){
   const u=(await db.auth.getSession()).data.session?.user;
   me=u?(await db.from('profiles').select('*').eq('id',u.id).maybeSingle()).data:null;
   if(me&&!me.active){me=null;await db.auth.signOut();alert('Account එක අක්‍රියයි')}
+  const login_=me&&(view=='login'||view=='reg');if(login_)view='dash';
+  const st=JSON.stringify([view,tab,sub,stu]);if(st!==history.state)history[history.state===null||login_?'replaceState':'pushState'](st,'');
   [S,G,SU]=await Promise.all([run(db.from('settings').select('*').single()),all('grades'),all('subjects')]);
   $('brand').textContent='🎓 '+S.institute;
   $('nav').innerHTML=btn("go('home')",'🏠 Home')+(me?btn("sub=stu=null;go('dash')",'▦ Dashboard')+btn('logout()','Logout'):btn("go('login')",'Login')+btn("go('reg')",'Register'));
@@ -132,5 +134,6 @@ const toggle=async()=>{const p=await run(db.from('profiles').select('active').eq
 const setGrade=()=>saved(db.from('profiles').update({grade_id:F('gr')}).eq('id',stu));
 async function makeStudent(){if(!confirm('Student කරන්නද?'))return;await run(db.from('teacher_subjects').delete().eq('teacher_id',stu));saved(db.from('profiles').update({role:'student'}).eq('id',stu))}
 async function makeTeacher(){if(!confirm('මෙයා Teacher කෙනෙක් කරන්නද?'))return;await run(db.from('profiles').update({role:'teacher'}).eq('id',stu));saved(db.from('teacher_subjects').upsert({teacher_id:stu,subject_id:F('ts')}))}
+addEventListener('popstate',e=>{if(e.state){[view,tab,sub,stu]=JSON.parse(e.state);render()}});
 render();
 </script></body></html>
