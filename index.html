@@ -86,7 +86,7 @@ async function staff(){
  if(stu){const p=ppl.find(x=>x.id==stu);
   app.innerHTML=btn('stu=null;render()','← Back','alt')+`<div class="card"><h2>📁 ${h(p.student_no)} – ${h(p.full_name)}</h2>${[['email','Email'],...fields.slice(1)].map(([k,l])=>`<b>${l}:</b> ${h(p[k])}<br>`).join('')}Registered: ${p.created_at.slice(0,10)}<br>Status: ${p.active?'Active':'Deactivated'} · ${p.role}<br>${btn('toggle()',p.active?'Deactivate':'Activate','alt')}</div>
   <div class="card"><h3>Monthly Access</h3>${pay.filter(x=>x.student_id==stu).map(x=>`${x.month} · Grade ${x.grade_id} · Rs.${x.amount??'-'} ${btn(`revoke(${x.id})`,'Remove','alt')}<br>`).join('')}<input id="am" type="month" value="${month}">${btn('grant()','✅ Give access')}</div>
-  <div class="card"><h3>Grade / Teacher</h3><select id="gr">${opts(G,p.grade_id)}</select>${btn('setGrade()','Save grade')}<hr><select id="ts">${opts(SU,0,s=>sn(s.id))}</select>${btn('makeTeacher()','Make teacher of this subject','alt')}<br><small>${ts.filter(t=>t.teacher_id==stu).map(t=>sn(t.subject_id)).join(', ')}</small></div>`;return}
+  <div class="card"><h3>Grade / Teacher</h3><select id="gr">${opts(G,p.grade_id)}</select>${btn('setGrade()','Save grade')}<hr><select id="ts">${opts(SU,0,s=>sn(s.id))}</select>${btn('makeTeacher()','Make teacher of this subject','alt')}${p.role=='teacher'?btn('makeStudent()','↩ Make student'):''}<br><small>${ts.filter(t=>t.teacher_id==stu).map(t=>sn(t.subject_id)).join(', ')}</small></div>`;return}
  const students=ppl.filter(p=>p.role=='student'),mp=pay.filter(p=>p.month==month);
  app.innerHTML=(admin?`<h2>Admin</h2><div class="grid"><div class="card">Students<h2>${students.length}</h2></div><div class="card">Teachers<h2>${ppl.filter(p=>p.role=='teacher').length}</h2></div><div class="card">${month} Revenue<h2>Rs.${mp.reduce((a,p)=>a+Number(p.amount||0),0)}</h2>${mp.length} paid</div></div>
  <input placeholder="🔍 නම හෝ Student ID" oninput="for(const e of document.querySelectorAll('.st'))e.hidden=!e.textContent.toLowerCase().includes(this.value.toLowerCase())">${ppl.filter(p=>p.role!='admin').map(p=>`<div class="card st" onclick="stu='${p.id}';render()">📁 <b>${h(p.student_no)} – ${h(p.full_name)}</b> <small>${p.role=='teacher'?'Teacher':'Grade '+p.grade_id}</small></div>`).join('')}`:'<h2>Teacher Dashboard</h2>')
@@ -108,6 +108,7 @@ const revoke=id=>confirm('Access අයින් කරන්නද?')&&saved(db
 const del=id=>confirm('Delete?')&&saved(db.from('materials').delete().eq('id',id));
 const toggle=async()=>{const p=await run(db.from('profiles').select('active').eq('id',stu).single());saved(db.from('profiles').update({active:!p.active}).eq('id',stu))};
 const setGrade=()=>saved(db.from('profiles').update({grade_id:F('gr')}).eq('id',stu));
-async function makeTeacher(){await run(db.from('profiles').update({role:'teacher'}).eq('id',stu));saved(db.from('teacher_subjects').upsert({teacher_id:stu,subject_id:F('ts')}))}
+async function makeStudent(){if(!confirm('Student කරන්නද?'))return;await run(db.from('teacher_subjects').delete().eq('teacher_id',stu));saved(db.from('profiles').update({role:'student'}).eq('id',stu))}
+async function makeTeacher(){if(!confirm('මෙයා Teacher කෙනෙක් කරන්නද?'))return;await run(db.from('profiles').update({role:'teacher'}).eq('id',stu));saved(db.from('teacher_subjects').upsert({teacher_id:stu,subject_id:F('ts')}))}
 render();
 </script></body></html>
